@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Relatório de Métricas — Dr. Otávio</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --blue: #378ADD; --blue-dark: #185FA5; --blue-light: #E6F1FB; --blue-text: #0C447C;
+    --teal: #1D9E75; --teal-light: #E1F5EE; --teal-text: #085041;
+    --amber: #BA7517; --amber-light: #FAEEDA; --amber-text: #633806;
+    --coral: #D85A30; --purple: #7F77DD;
+    --green-light: #EAF3DE; --green-text: #3B6D11;
+    --red-light: #FCEBEB; --red-text: #A32D2D;
+    --bg: #ffffff; --bg2: #f7f6f3; --bg3: #f0efe9;
+    --text: #1a1a18; --text2: #5f5e5a; --text3: #888780;
+    --border: rgba(0,0,0,0.10); --border2: rgba(0,0,0,0.18);
+    --radius: 10px; --radius-lg: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1c1a; --bg2: #252523; --bg3: #2e2e2b;
+      --text: #f0efe9; --text2: #b4b2a9; --text3: #888780;
+      --border: rgba(255,255,255,0.10); --border2: rgba(255,255,255,0.18);
+      --blue-light: #0c2a45; --blue-text: #85B7EB;
+      --teal-light: #052e22; --teal-text: #5DCAA5;
+      --amber-light: #2e1e05; --amber-text: #EF9F27;
+      --green-light: #172104; --green-text: #97C459;
+      --red-light: #2a0a0a; --red-text: #F09595;
+    }
+  }
+  html { font-size: 15px; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg3); color: var(--text); min-height: 100vh; }
+  .top-bar {
+    background: var(--bg); border-bottom: 0.5px solid var(--border);
+    padding: 0 2rem; display: flex; align-items: center; gap: 1rem;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .logo { font-size: 13px; font-weight: 500; color: var(--text2); padding: 1rem 1.5rem 1rem 0; border-right: 0.5px solid var(--border); white-space: nowrap; }
+  .logo span { color: var(--blue); }
+  .month-nav { display: flex; align-items: center; gap: 8px; padding: 0.75rem 0; }
+  .month-nav select { padding: 6px 10px; font-size: 13px; border: 0.5px solid var(--border2); border-radius: var(--radius); background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; }
+  .refresh-btn { padding: 6px 14px; font-size: 12px; font-weight: 500; border: 0.5px solid var(--border2); border-radius: var(--radius); background: var(--bg); color: var(--text2); cursor: pointer; font-family: 'DM Sans', sans-serif; transition: background 0.15s; }
+  .refresh-btn:hover { background: var(--bg2); }
+  .content { max-width: 900px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+  .section { margin-bottom: 2rem; }
+  .section-header { display: flex; align-items: center; gap: 10px; margin-bottom: 0.875rem; flex-wrap: wrap; }
+  .section-title { font-size: 14px; font-weight: 500; color: var(--text); }
+  .pill { font-size: 11px; padding: 2px 8px; border-radius: 20px; font-weight: 500; white-space: nowrap; }
+  .pill-blue { background: var(--blue-light); color: var(--blue-text); }
+  .pill-amber { background: var(--amber-light); color: var(--amber-text); }
+  .pill-teal { background: var(--teal-light); color: var(--teal-text); }
+  .grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 10px; }
+  @media (max-width: 600px) { .grid-4 { grid-template-columns: 1fr 1fr; } .content { padding: 1.25rem 1rem 3rem; } .top-bar { padding: 0 1rem; flex-wrap: wrap; } }
+  .metric-card { background: var(--bg2); border-radius: var(--radius); padding: 0.875rem 1rem; }
+  .metric-val { font-size: 22px; font-weight: 500; color: var(--text); line-height: 1.2; }
+  .metric-label { font-size: 11px; color: var(--text2); margin-bottom: 3px; }
+  .divider { border: none; border-top: 0.5px solid var(--border); margin: 1.75rem 0; }
+  .chart-wrap { position: relative; width: 100%; }
+  .insight-box { background: var(--bg2); border-radius: var(--radius-lg); padding: 0.875rem 1rem; }
+  .insight-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 0.5px solid var(--border); font-size: 13px; }
+  .insight-row:last-child { border-bottom: none; }
+  .badge { font-size: 11px; padding: 2px 9px; border-radius: 20px; font-weight: 500; white-space: nowrap; }
+  .badge-green { background: var(--green-light); color: var(--green-text); }
+  .badge-red { background: var(--red-light); color: var(--red-text); }
+  .badge-gray { background: var(--bg3); color: var(--text2); border: 0.5px solid var(--border); }
+  .legend-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; font-size: 12px; color: var(--text2); }
+  .legend-item { display: flex; align-items: center; gap: 5px; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+  .loading { text-align: center; padding: 4rem 1rem; color: var(--text2); font-size: 13px; }
+  .loading-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--blue); margin: 0 2px; animation: pulse 1.2s ease-in-out infinite; }
+  .loading-dot:nth-child(2) { animation-delay: 0.2s; }
+  .loading-dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes pulse { 0%,80%,100% { opacity: 0.3; transform: scale(0.8); } 40% { opacity: 1; transform: scale(1); } }
+  .error-box { background: var(--red-light); color: var(--red-text); border-radius: var(--radius-lg); padding: 1rem 1.25rem; font-size: 13px; line-height: 1.6; }
+  .periodo-label { font-size: 16px; font-weight: 500; color: var(--text); }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div class="logo">Dr. <span>Otávio</span> · Métricas</div>
+  <div class="month-nav">
+    <select id="mes-select" onchange="carregarMes()">
+      <option value="">Carregando...</option>
+    </select>
+    <button class="refresh-btn" onclick="init()">Atualizar</button>
+  </div>
+</div>
+
+<div class="content">
+  <div id="loading" class="loading">
+    <div style="margin-bottom:12px"><span class="loading-dot"></span><span class="loading-dot"></span><span class="loading-dot"></span></div>
+    Carregando dados...
+  </div>
+  <div id="error" style="display:none;margin-top:2rem"></div>
+  <div id="main" style="display:none;margin-top:1.5rem">
+
+    <div class="section">
+      <div class="section-header">
+        <div class="periodo-label" id="titulo-periodo"></div>
+      </div>
+      <div class="grid-4" id="cards-gerais" style="gap:10px"></div>
+    </div>
+
+    <hr class="divider">
+
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">Engajamento por pilar</div>
+        <span class="pill pill-amber">salvamentos + compartilhamentos + comentários</span>
+      </div>
+      <div class="chart-wrap" style="height:260px"><canvas id="chartPilar"></canvas></div>
+      <div class="legend-row" id="legend-pilar"></div>
+    </div>
+
+    <hr class="divider">
+
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">Salvamentos por pilar</div>
+        <span class="pill pill-blue">principal métrica de conteúdo educativo</span>
+      </div>
+      <div class="chart-wrap" style="height:200px"><canvas id="chartSalv"></canvas></div>
+    </div>
+
+    <hr class="divider">
+
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">Alcance médio por formato</div>
+        <span class="pill pill-teal">compare formatos separadamente</span>
+      </div>
+      <div class="chart-wrap" style="height:180px"><canvas id="chartFormato"></canvas></div>
+    </div>
+
+    <hr class="divider">
+
+    <div class="section">
+      <div class="section-header"><div class="section-title">Diagnóstico do mês</div></div>
+      <div class="insight-box" id="insight-box"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const SHEET_ID = '1RaQ6NkchVMBWd1KtsZItSZGrjvYENRr3NL7hqw_csn4';
+const API_KEY = 'AIzaSyDxhTdPotPnIGCYkeD_oLEZe2I6vKp34aM'; // substituir pela chave real
+const SHEET_NAME = 'Metricas';
+
+let allData = [];
+let chartPilar, chartSalv, chartFormato;
+
+const isDark = () => window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+const gridColor = () => isDark() ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.06)';
+const tickColor = () => '#888780';
+
+async function init() {
+  document.getElementById('loading').style.display = 'block';
+  document.getElementById('main').style.display = 'none';
+  document.getElementById('error').style.display = 'none';
+  try {
+    const url = `https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/${SHEET_NAME}?key=${API_KEY}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('Erro ao carregar planilha. Verifique se ela está pública.');
+    const json = await res.json();
+    allData = parseSheet(json.values || []);
+    if (allData.length === 0) throw new Error('Nenhum dado encontrado na planilha.');
+    populateSelect();
+    carregarMes();
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('main').style.display = 'block';
+  } catch (e) {
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('error').style.display = 'block';
+    document.getElementById('error').innerHTML = `<div class="error-box">${e.message}</div>`;
+  }
+}
+
+function parseSheet(rows) {
+  if (rows.length < 2) return [];
+  const headers = rows[0];
+  return rows.slice(1).map(row => {
+    const obj = {};
+    headers.forEach((h, i) => { obj[h.trim()] = row[i] ? row[i].trim() : '0'; });
+    return obj;
+  }).filter(r => r['Mes'] && r['Ano']);
+}
+
+function populateSelect() {
+  const sel = document.getElementById('mes-select');
+  sel.innerHTML = allData.map((d, i) =>
+    `<option value="${i}">${d['Mes']} ${d['Ano']}</option>`
+  ).join('');
+  sel.value = allData.length - 1;
+}
+
+function n(val) { return parseFloat(val) || 0; }
+
+function carregarMes() {
+  const idx = parseInt(document.getElementById('mes-select').value);
+  const d = allData[idx];
+  if (!d) return;
+  renderAnalise(d);
+}
+
+function renderAnalise(d) {
+  document.getElementById('titulo-periodo').textContent = d['Mes'] + ' ' + d['Ano'];
+
+  const segInicio = n(d['Seg_Inicio']);
+  const segFim = n(d['Seg_Fim']);
+  const segNovos = n(d['Seg_Novos']);
+  const visitas = n(d['Visitas']);
+  const alcance = n(d['Alcance']);
+  const bioClicks = n(d['Bio_Clicks']);
+
+  const crescPerc = segInicio > 0 ? ((segFim - segInicio) / segInicio * 100).toFixed(1) : null;
+  const convPerc = visitas > 0 ? (segNovos / visitas * 100).toFixed(1) : null;
+
+  document.getElementById('cards-gerais').innerHTML = `
+    <div class="metric-card"><div class="metric-label">Crescimento no mês</div><div class="metric-val">${crescPerc !== null ? crescPerc + '%' : '—'}</div></div>
+    <div class="metric-card"><div class="metric-label">Novos seguidores</div><div class="metric-val">+${Math.round(segNovos)}</div></div>
+    <div class="metric-card"><div class="metric-label">Pessoas alcançadas</div><div class="metric-val">${Math.round(alcance).toLocaleString('pt-BR')}</div></div>
+    <div class="metric-card"><div class="metric-label">Acessos ao perfil</div><div class="metric-val">${Math.round(visitas).toLocaleString('pt-BR')}</div></div>`;
+
+  const pilarConfig = [
+    { key: 'Ali', nome: 'Alimentação', cor: '#378ADD', fade: '#378ADD44' },
+    { key: 'Prev', nome: 'Prevenção', cor: '#1D9E75', fade: '#1D9E7544' },
+    { key: 'Ama', nome: 'Amamentação', cor: '#BA7517', fade: '#BA751744' },
+    { key: 'Mat', nome: 'Maternidade', cor: '#D85A30', fade: '#D85A3044' },
+    { key: 'Bast', nome: 'Bastidores', cor: '#7F77DD', fade: '#7F77DD44' },
+  ].filter(p => n(d[p.key + '_Posts']) > 0);
+
+  const labels = pilarConfig.map(p => p.nome);
+  const salvData = pilarConfig.map(p => n(d[p.key + '_Salv']));
+  const compData = pilarConfig.map(p => n(d[p.key + '_Comp']));
+  const comentData = pilarConfig.map(p => n(d[p.key + '_Coment']));
+  const cores = pilarConfig.map(p => p.cor);
+  const fades = pilarConfig.map(p => p.fade);
+  const gc = gridColor(); const tc = tickColor();
+
+  if (chartPilar) chartPilar.destroy();
+  chartPilar = new Chart(document.getElementById('chartPilar'), {
+    type: 'bar',
+    data: { labels, datasets: [
+      { label: 'Salvamentos', data: salvData, backgroundColor: cores, borderRadius: 4 },
+      { label: 'Compartilhamentos', data: compData, backgroundColor: fades, borderRadius: 4 },
+      { label: 'Comentários', data: comentData, backgroundColor: isDark() ? '#ffffff22' : '#00000018', borderRadius: 4 },
+    ]},
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+      scales: { x: { stacked: true, grid: { display: false }, ticks: { color: tc, font: { size: 12 } } }, y: { stacked: true, grid: { color: gc }, ticks: { color: tc, font: { size: 12 }, stepSize: 1 } } } }
+  });
+
+  document.getElementById('legend-pilar').innerHTML = [
+    { label: 'Salvamentos', cor: '#378ADD' },
+    { label: 'Compartilhamentos', cor: '#378ADD44' },
+    { label: 'Comentários', cor: isDark() ? '#ffffff22' : '#00000018' }
+  ].map(l => `<span class="legend-item"><span class="legend-dot" style="background:${l.cor}"></span>${l.label}</span>`).join('');
+
+  if (chartSalv) chartSalv.destroy();
+  chartSalv = new Chart(document.getElementById('chartSalv'), {
+    type: 'bar',
+    data: { labels, datasets: [{ data: salvData, backgroundColor: cores, borderRadius: 4, label: 'Salvamentos' }] },
+    options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+      scales: { x: { grid: { color: gc }, ticks: { color: tc, font: { size: 12 } } }, y: { grid: { display: false }, ticks: { color: tc, font: { size: 12 } } } } }
+  });
+
+  const fLabels = [], fData = [], fCores = [];
+  if (n(d['Reel_Qtd']) > 0) { fLabels.push('Reels'); fData.push(n(d['Reel_Alcance'])); fCores.push('#378ADD'); }
+  if (n(d['Carr_Qtd']) > 0) { fLabels.push('Carrosséis'); fData.push(n(d['Carr_Alcance'])); fCores.push('#1D9E75'); }
+  if (n(d['Foto_Qtd']) > 0) { fLabels.push('Foto / estática'); fData.push(n(d['Foto_Alcance'])); fCores.push('#BA7517'); }
+
+  if (chartFormato) chartFormato.destroy();
+  chartFormato = new Chart(document.getElementById('chartFormato'), {
+    type: 'bar',
+    data: { labels: fLabels, datasets: [{ data: fData, backgroundColor: fCores, borderRadius: 4, label: 'Alcance médio' }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+      scales: { x: { grid: { display: false }, ticks: { color: tc, font: { size: 12 } } }, y: { grid: { color: gc }, ticks: { color: tc, font: { size: 12 } } } } }
+  });
+
+  const insights = [];
+  if (crescPerc !== null) {
+    const c = parseFloat(crescPerc);
+    if (c >= 3) insights.push({ label: 'Crescimento de ' + crescPerc + '% — acima da média', badge: 'badge-green' });
+    else if (c >= 1) insights.push({ label: 'Crescimento de ' + crescPerc + '% — saudável', badge: 'badge-green' });
+    else insights.push({ label: 'Crescimento de ' + crescPerc + '% — rever estratégia de alcance', badge: 'badge-red' });
+  }
+  if (pilarConfig.length > 0) {
+    const melhor = pilarConfig.reduce((a, b) => {
+      const ea = n(d[a.key+'_Salv']) + n(d[a.key+'_Comp']) + n(d[a.key+'_Coment']);
+      const eb = n(d[b.key+'_Salv']) + n(d[b.key+'_Comp']) + n(d[b.key+'_Coment']);
+      return ea > eb ? a : b;
+    });
+    const melhorSalv = pilarConfig.reduce((a, b) => n(d[a.key+'_Salv']) > n(d[b.key+'_Salv']) ? a : b);
+    insights.push({ label: 'Pilar com mais engajamento: ' + melhor.nome, badge: 'badge-green' });
+    if (melhorSalv.key !== melhor.key) insights.push({ label: 'Pilar com mais salvamentos: ' + melhorSalv.nome, badge: 'badge-green' });
+  }
+  if (convPerc !== null) {
+    const c = parseFloat(convPerc);
+    insights.push({ label: 'Taxa de conversão do perfil: ' + convPerc + '%' + (c >= 15 ? ' — excelente' : c >= 8 ? ' — boa' : ' — a melhorar'), badge: c >= 8 ? 'badge-green' : 'badge-gray' });
+  }
+
+  document.getElementById('insight-box').innerHTML = insights.length > 0
+    ? insights.map(i => `<div class="insight-row"><span>${i.label}</span><span class="badge ${i.badge}">ok</span></div>`).join('')
+    : '<div style="padding:8px 0;font-size:13px;color:var(--text2)">Preencha mais campos para gerar o diagnóstico.</div>';
+}
+
+init();
+</script>
+</body>
+</html>
